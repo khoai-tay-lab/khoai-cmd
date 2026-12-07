@@ -40,7 +40,13 @@ bool KhoaiTransformer::load_weights(const std::string& bin_path) {
     }
 
     if (header_.magic != KHOAI_MAGIC || header_.version != KHOAI_VERSION ||
-        header_.quant_type != KHOAI_QUANT_Q4_0) {
+        header_.quant_type != KHOAI_QUANT_Q4_0 || header_.n_heads == 0 ||
+        header_.n_kv_heads == 0 || header_.n_layers == 0 || header_.max_seq_len == 0 ||
+        header_.d_model == 0 || header_.d_ff == 0 || header_.vocab_size <= 3 ||
+        header_.d_model % header_.n_heads != 0 ||
+        header_.n_heads % header_.n_kv_heads != 0 ||
+        (header_.d_model / header_.n_heads) % 2 != 0 ||
+        header_.d_model % Q4_BLOCK_SIZE != 0 || header_.d_ff % Q4_BLOCK_SIZE != 0) {
         std::fclose(f);
         return false;
     }
@@ -55,9 +61,8 @@ bool KhoaiTransformer::load_weights(const std::string& bin_path) {
     const std::size_t head_dim   = d_model / n_heads;
     const std::size_t kv_dim     = n_kv_heads * head_dim;
 
-    layers_.resize(n_layers);
-
     try {
+        layers_.resize(n_layers);
         // 1. Đọc đúng thứ tự các vector RMSNorm như lúc Python xuất
         for (std::size_t l = 0; l < n_layers; ++l) {
             layers_[l].attn_norm = read_f32_vector(f, d_model);
@@ -114,7 +119,19 @@ bool KhoaiTransformer::load_weights(const std::string& bin_path) {
     }
 
     std::fclose(f);
+    cached_tokens_ = 0;
     return true;
+}
+
+void KhoaiTransformer::reset_kv_cache() noexcept {
+    cached_tokens_ = 0;
+}
+
+void KhoaiTransformer::keep_prefix_kv_cache(std::size_t prefix_tokens) {
+    if (prefix_tokens > cached_tokens_) {
+        throw std::out_of_range("prefix exceeds evaluated KV cache");
+    }
+    cached_tokens_ = prefix_tokens;
 }
 
 const float* KhoaiTransformer::forward(uint32_t token_id, std::size_t pos) {
@@ -128,8 +145,10 @@ const float* KhoaiTransformer::forward(uint32_t token_id, std::size_t pos) {
     const std::size_t kv_dim     = n_kv_heads * head_dim;
     const std::size_t kv_mul     = n_heads / n_kv_heads;
 
+    if (pos != cached_tokens_ || pos >= max_seq || !state_.x) {
+        throw std::out_of_range("invalid KV cache position");
+    }
     if (token_id >= header_.vocab_size) token_id = 3; // <|unk|>
-    if (pos >= max_seq) pos = max_seq - 1;
 
     // 1. Lấy vector Embedding cho token hiện tại
     dequantize_row_q4_0(state_.x, tok_embeddings_, token_id);
@@ -240,6 +259,7 @@ const float* KhoaiTransformer::forward(uint32_t token_id, std::size_t pos) {
     rmsnorm(state_.x, state_.x, final_norm_, d_model, 1e-6f);
     matmul_q4_0(state_.logits, tok_embeddings_, state_.x);
 
+    ++cached_tokens_;
     return state_.logits;
 }
 

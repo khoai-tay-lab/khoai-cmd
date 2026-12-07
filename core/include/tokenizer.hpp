@@ -1,6 +1,7 @@
 #pragma once
 #include <cstdint>
 #include <string>
+#include <string_view>
 #include <unordered_map>
 #include <vector>
 
@@ -18,6 +19,7 @@ public:
 
     // Giải mã 1 Token ID thành chuỗi ký tự UTF-8
     std::string decode_token(uint32_t token_id) const;
+    std::string_view token_piece(uint32_t token_id) const noexcept;
 
     uint32_t bos_id() const noexcept { return bos_id_; }
     uint32_t eos_id() const noexcept { return eos_id_; }

@@ -2,7 +2,7 @@ from dataclasses import dataclass
 from pathlib import Path
 import struct
 
-# Tự động lấy đường dẫn tuyệt đối tới thư mục gốc repo (khoai-slate-pocket-ai/)
+# Resolve data paths relative to the khoai-llm repository.
 REPO_ROOT: Path = Path(__file__).resolve().parent.parent
 DATA_PATH: Path = REPO_ROOT / "data"
 RAW_PATH: Path = DATA_PATH / "raw"

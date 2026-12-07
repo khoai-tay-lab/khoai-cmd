@@ -47,6 +47,9 @@ public:
 
     // Chạy Forward Pass cho 1 token tại vị trí pos, trả về con trỏ mảng logits[vocab_size]
     const float* forward(uint32_t token_id, std::size_t pos);
+    void reset_kv_cache() noexcept;
+    void keep_prefix_kv_cache(std::size_t prefix_tokens);
+    std::size_t cached_tokens() const noexcept { return cached_tokens_; }
 
     const ModelHeader& config() const noexcept { return header_; }
 
@@ -61,6 +64,7 @@ private:
     Q4Matrix tok_embeddings_{};
     std::vector<LayerWeights> layers_;
     RunState state_{};
+    std::size_t cached_tokens_ = 0;
 };
 
 } // namespace khoai

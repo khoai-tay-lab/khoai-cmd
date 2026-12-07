@@ -119,7 +119,7 @@ void matmul_q4_0(float* out, const Q4Matrix& w, const float* x) noexcept {
 
     const std::size_t blocks_per_row = w.cols / Q4_BLOCK_SIZE;
 
-    #pragma omp parallel for schedule(static) if(w.rows >= 64)
+    #pragma omp parallel for schedule(static) if(w.rows >= 64) num_threads(4)
     for (std::size_t r = 0; r < w.rows; ++r) {
         const BlockQ4_0* row_blocks = w.blocks + r * blocks_per_row;
         float row_sum = 0.0f;

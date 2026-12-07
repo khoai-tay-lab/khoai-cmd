@@ -63,15 +63,29 @@ std::vector<uint32_t> BPETokenizer::encode(const std::string& text, bool add_bos
     if (add_bos) tokens.push_back(bos_id_);
     if (text.empty() || id_to_token_.empty()) return tokens;
 
-    // Chuyển dấu cách ' ' thành '▁' (\xE2\x96\x81) khớp với pre_tokenizers.Metaspace
+    // Metaspace prepends a marker to each ordinary segment, including text
+    // immediately following a special token.
     std::string processed;
-    processed.reserve(text.size() * 2);
-    for (char c : text) {
-        if (c == ' ') {
-            processed += "\xE2\x96\x81";
-        } else {
-            processed.push_back(c);
+    processed.reserve(text.size() * 3 + 3);
+    bool segment_start = true;
+    for (std::size_t i = 0; i < text.size();) {
+        if (text[i] == '<' && i + 3 < text.size() && text[i + 1] == '|') {
+            const auto end = text.find("|>", i + 2);
+            if (end != std::string::npos) {
+                const auto tag = text.substr(i, end - i + 2);
+                if (token_to_id_.contains(tag)) {
+                    processed += tag;
+                    i = end + 2;
+                    segment_start = true;
+                    continue;
+                }
+            }
         }
+        if (segment_start && text[i] != ' ') processed += "\xE2\x96\x81";
+        segment_start = false;
+        if (text[i] == ' ') processed += "\xE2\x96\x81";
+        else processed.push_back(text[i]);
+        ++i;
     }
 
     std::size_t pos = 0;
@@ -111,6 +125,8 @@ std::vector<uint32_t> BPETokenizer::encode(const std::string& text, bool add_bos
 
         const std::size_t start_idx = add_bos ? 1 : 0;
         for (std::size_t i = start_idx; i + 1 < tokens.size(); ++i) {
+            if (id_to_token_[tokens[i]].starts_with("<|") ||
+                id_to_token_[tokens[i + 1]].starts_with("<|")) continue;
             std::string merged = id_to_token_[tokens[i]] + id_to_token_[tokens[i + 1]];
             auto it = token_to_id_.find(merged);
             if (it != token_to_id_.end()) {
@@ -135,7 +151,7 @@ std::string BPETokenizer::decode_token(uint32_t token_id) const {
     if (token_id >= id_to_token_.size()) return "";
     const std::string& tok = id_to_token_[token_id];
 
-    // Chi an 3 the he thong, giu lai <|calc|>, <|/calc|>, <|result|>... de hien thi/debug
+    // Hide framing tokens from text output.
     if (tok == "<|bos|>" || tok == "<|eos|>" || tok == "<|pad|>") {
         return "";
     }
@@ -155,6 +171,11 @@ std::string BPETokenizer::decode_token(uint32_t token_id) const {
         }
     }
     return out;
+}
+
+std::string_view BPETokenizer::token_piece(uint32_t token_id) const noexcept {
+    if (token_id >= id_to_token_.size()) return {};
+    return id_to_token_[token_id];
 }
 
 } // namespace khoai

@@ -20,10 +20,13 @@ public:
     template <typename T>
     T* alloc(std::size_t count) {
         if (count == 0) return nullptr;
+        if (count > capacity_ / sizeof(T)) {
+            throw std::runtime_error("StaticArena allocation exceeds capacity");
+        }
         const std::size_t bytes = count * sizeof(T);
         const std::size_t aligned_offset = align_up(offset_, 64);
 
-        if (aligned_offset + bytes > capacity_) {
+        if (aligned_offset > capacity_ || bytes > capacity_ - aligned_offset) {
             throw std::runtime_error(
                 "StaticArena tran bo nho! Can: " + std::to_string(aligned_offset + bytes) +
                 " bytes, Toi da: " + std::to_string(capacity_) + " bytes."

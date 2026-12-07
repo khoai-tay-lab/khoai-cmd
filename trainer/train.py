@@ -1,6 +1,7 @@
 import argparse
 import os
 import time
+from pathlib import Path
 import numpy as np
 import torch
 from config import KhoaiConfig, PROCESSED_PATH, MODEL_PATH
@@ -37,11 +38,17 @@ def main():
     parser.add_argument("--batch-size", type=int, default=None)
     parser.add_argument("--resume", action="store_true", help="Nap lai checkpoint .pt de train tiep")
     parser.add_argument("--export-only", action="store_true")
+    parser.add_argument("--data", nargs="+", type=Path, help="generic instruction JSONL files")
+    parser.add_argument("--keep-tokenizer", action="store_true")
     args = parser.parse_args()
 
     has_cuda = torch.cuda.is_available()
     device = torch.device("cuda" if has_cuda else "cpu")
     profile = args.profile if args.profile else ("prod" if has_cuda else "dev")
+
+    if args.data:
+        from data.prepare_corpus import build_dataset
+        build_dataset(args.data, profile, args.keep_tokenizer)
 
     if device.type == "cpu":
         torch.set_num_threads(max(1, os.cpu_count() or 4))
