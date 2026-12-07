@@ -1,0 +1,829 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>KhoaiLM MathWorld — Hệ Thống Tri Thức Toán Học</title>
+  <style>
+    :root {
+      --bg-page: #ffffff;
+      --text-main: #222222;
+      --text-muted: #666666;
+      --link-blue: #0077b5;
+      --link-hover: #005582;
+      --accent-green: #8bc34a;
+      --border-light: #e5e7eb;
+      --box-bg: #f8fafc;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background: var(--bg-page);
+      color: var(--text-main);
+      font-size: 14px;
+      line-height: 1.5;
+    }
+    /* HEADER KIỂU WOLFRAM MATHWORLD */
+    .topbar {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 18px 24px 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--border-light);
+    }
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+      cursor: pointer;
+    }
+    .brand-wolfram { font-size: 24px; font-weight: 400; color: #555; }
+    .brand-math { font-size: 24px; font-weight: 700; color: #008299; }
+    .brand-sub { font-size: 10px; color: #888; text-transform: uppercase; letter-spacing: 0.5px; }
+
+    .search-box {
+      display: flex;
+      align-items: center;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      padding: 4px 10px;
+      width: 340px;
+      background: #fff;
+    }
+    .search-box input {
+      border: none;
+      outline: none;
+      flex: 1;
+      font-size: 13px;
+      color: var(--text-main);
+    }
+    .search-box button {
+      background: none;
+      border: none;
+      color: #008299;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* KHUNG NỘI DUNG 2 CỘT GIỐNG MATHWORLD */
+    .container {
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 20px 24px 60px 24px;
+      display: flex;
+      gap: 36px;
+    }
+    .sidebar {
+      width: 230px;
+      flex-shrink: 0;
+    }
+    .nav-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .nav-list li {
+      margin-bottom: 7px;
+    }
+    .nav-item {
+      color: #333;
+      font-weight: 600;
+      font-size: 13px;
+      text-decoration: none;
+      cursor: pointer;
+      display: block;
+    }
+    .nav-item:hover, .nav-item.active {
+      color: var(--link-blue);
+    }
+    .nav-divider {
+      margin: 14px 0;
+      border-top: 1px solid var(--border-light);
+    }
+    .nav-tool {
+      color: #666;
+      font-size: 12.5px;
+      cursor: pointer;
+      display: block;
+      margin-bottom: 6px;
+    }
+    .nav-tool:hover { color: var(--link-blue); }
+
+    /* VÙNG CHÍNH BÊN PHẢI */
+    .main {
+      flex: 1;
+      min-width: 0;
+    }
+    .breadcrumb {
+      font-size: 12px;
+      color: #888;
+      margin-bottom: 4px;
+    }
+    .breadcrumb span {
+      color: var(--link-blue);
+      cursor: pointer;
+    }
+    .breadcrumb span:hover { text-decoration: underline; }
+
+    .page-title {
+      font-size: 28px;
+      font-weight: 400;
+      color: #333;
+      margin: 0 0 8px 0;
+    }
+    .green-rule {
+      height: 2px;
+      background: var(--accent-green);
+      border: none;
+      margin: 0 0 20px 0;
+    }
+    .section-heading {
+      font-size: 17px;
+      font-weight: 600;
+      color: #333;
+      margin: 22px 0 10px 0;
+      padding-bottom: 4px;
+      border-bottom: 1px solid #eeeeee;
+    }
+
+    /* LƯỚI 3 CỘT LIÊN KẾT XANH GIỐNG HỆT ẢNH MẪU */
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px 24px;
+      margin-bottom: 18px;
+    }
+    .mw-link {
+      color: var(--link-blue);
+      text-decoration: none;
+      cursor: pointer;
+      font-size: 13.5px;
+      display: inline-block;
+    }
+    .mw-link:hover {
+      color: var(--link-hover);
+      text-decoration: underline;
+    }
+    .badge-kind {
+      font-size: 10.5px;
+      color: #64748b;
+      background: #f1f5f9;
+      padding: 1px 5px;
+      border-radius: 3px;
+      margin-left: 5px;
+    }
+    .badge-bridge {
+      font-size: 10.5px;
+      color: #047857;
+      background: #ecfdf5;
+      border: 1px solid #a7f3d0;
+      padding: 1px 5px;
+      border-radius: 3px;
+      margin-left: 5px;
+    }
+
+    /* THẺ THÔNG TIN NODE Ở TRÊN CÙNG KHI MỞ 1 NODE */
+    .node-card {
+      background: #fcfdfd;
+      border: 1px solid #d9e2ec;
+      border-left: 4px solid var(--accent-green);
+      padding: 16px 20px;
+      margin-bottom: 22px;
+    }
+    .node-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      margin-bottom: 8px;
+    }
+    .node-formula {
+      background: #f4f7f9;
+      border: 1px solid #e2e8f0;
+      padding: 12px 14px;
+      font-family: "Consolas", "Courier New", monospace;
+      font-size: 14px;
+      color: #111;
+      margin: 10px 0;
+      white-space: pre-wrap;
+    }
+
+    /* BẢNG CẠNH SUY DIỄN & CẦU NỐI */
+    .edge-list {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    .edge-item {
+      padding: 8px 10px;
+      border-bottom: 1px solid #f1f5f9;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+    .edge-rule {
+      font-size: 12.5px;
+      color: #555;
+      font-style: italic;
+    }
+
+    /* NÚT & FORM NHỎ GỌN */
+    .btn {
+      background: #0077b5;
+      color: #fff;
+      border: none;
+      padding: 6px 12px;
+      font-size: 12.5px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .btn:hover { background: #005582; }
+    .btn-outline {
+      background: #fff;
+      color: #333;
+      border: 1px solid #cbd5e1;
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .btn-outline:hover { background: #f8fafc; border-color: #94a3b8; }
+    .btn-danger {
+      background: #fff;
+      color: #dc2626;
+      border: 1px solid #fecaca;
+      padding: 5px 10px;
+      font-size: 12px;
+      border-radius: 3px;
+      cursor: pointer;
+    }
+    .btn-danger:hover { background: #fef2f2; }
+
+    .form-box {
+      background: var(--box-bg);
+      border: 1px solid var(--border-light);
+      padding: 16px;
+      margin-top: 14px;
+    }
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+      margin-bottom: 10px;
+    }
+    .form-box label {
+      display: block;
+      font-size: 12px;
+      color: #475569;
+      margin-bottom: 3px;
+      font-weight: 600;
+    }
+    .form-box input, .form-box select, .form-box textarea {
+      width: 100%;
+      padding: 6px 8px;
+      border: 1px solid #cbd5e1;
+      border-radius: 3px;
+      font-size: 13px;
+      background: #fff;
+    }
+    .form-box textarea { min-height: 70px; resize: vertical; }
+
+    .domain-card {
+      border: 1px solid #e5e7eb;
+      padding: 14px 16px;
+      border-radius: 4px;
+      background: #fff;
+    }
+    .domain-card:hover { border-color: var(--accent-green); }
+    .domain-desc { font-size: 12.5px; color: #666; margin: 5px 0 8px 0; }
+    .rag-box {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      padding: 12px;
+      font-size: 13px;
+      margin-top: 12px;
+      white-space: pre-wrap;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- THANH TIÊU ĐỀ WOLFRAM MATHWORLD STYLE -->
+  <div class="topbar">
+    <div class="brand" onclick="goHome()">
+      <span class="brand-wolfram">KhoaiLM</span>
+      <span class="brand-math">MathWorld</span>
+      <span class="brand-sub">Knowledge Graph RAG Explorer</span>
+    </div>
+    <div class="search-box">
+      <input id="globalSearch" placeholder="Tìm định lý, công thức hoặc mã ID..." oninput="handleSearch()" />
+      <button onclick="handleSearch()">Tìm</button>
+    </div>
+  </div>
+
+  <div class="container">
+    <!-- SIDEBAR TRÁI: 7 NGÀNH TOÁN HỌC -->
+    <div class="sidebar">
+      <ul class="nav-list" id="domainNav"></ul>
+      <div class="nav-divider"></div>
+      <span class="nav-tool" onclick="goHome()">Trang chủ (7 Ngành)</span>
+      <span class="nav-tool" onclick="openAddNodeForm()">+ Thêm Node mới</span>
+      <span class="nav-tool" onclick="openRagTester()">Test Path RAG (BFS)</span>
+    </div>
+
+    <!-- VÙNG NỘI DUNG CHÍNH -->
+    <div class="main" id="mainView"></div>
+  </div>
+
+  <script>
+    let store = { domains: [], nodes: [], edges: [], dir: "" };
+    let viewState = { mode: "home", file: null, topic: null, nodeId: null, query: "" };
+
+    const KIND_LABELS = {
+      primitive: "Khái niệm nguyên thủy",
+      definition: "Định nghĩa",
+      axiom: "Tiên đề",
+      proposition: "Mệnh đề",
+      lemma: "Bổ đề",
+      theorem: "Định lý",
+      corollary: "Hệ quả",
+      property: "Tính chất"
+    };
+
+    const REL_LABELS = {
+      derives: "Suy ra / Chứng minh",
+      specializes: "Trường hợp riêng / Công thức nhanh",
+      equivalent: "Tương đương"
+    };
+
+    async function loadAll() {
+      const res = await fetch("/api/all");
+      store = await res.json();
+      renderSidebar();
+      renderMain();
+    }
+
+    function renderSidebar() {
+      const ul = document.getElementById("domainNav");
+      ul.innerHTML = "";
+      store.domains.forEach(d => {
+        const li = document.createElement("li");
+        const a = document.createElement("a");
+        a.className = "nav-item" + (viewState.file === d.file ? " active" : "");
+        a.textContent = d.domain_name.replace(/\s*\(.*?\)/, "");
+        a.onclick = () => {
+          viewState = { mode: "domain", file: d.file, topic: null, nodeId: null, query: "" };
+          renderSidebar();
+          renderMain();
+        };
+        li.appendChild(a);
+        ul.appendChild(li);
+      });
+    }
+
+    function goHome() {
+      viewState = { mode: "home", file: null, topic: null, nodeId: null, query: "" };
+      document.getElementById("globalSearch").value = "";
+      renderSidebar();
+      renderMain();
+    }
+
+    function openDomain(file, topic = null) {
+      viewState = { mode: "domain", file, topic, nodeId: null, query: "" };
+      renderSidebar();
+      renderMain();
+    }
+
+    function openNode(nodeId) {
+      const node = store.nodes.find(n => n.id === nodeId);
+      if (!node) return;
+      viewState = { mode: "node", file: node._file, topic: node.topic, nodeId, query: "" };
+      renderSidebar();
+      renderMain();
+    }
+
+    function handleSearch() {
+      const q = document.getElementById("globalSearch").value.trim();
+      if (!q) {
+        if (viewState.mode === "search") goHome();
+        return;
+      }
+      viewState = { mode: "search", file: null, topic: null, nodeId: null, query: q };
+      renderMain();
+    }
+
+    function renderMain() {
+      const el = document.getElementById("mainView");
+      if (viewState.mode === "home") return renderHome(el);
+      if (viewState.mode === "domain") return renderDomain(el);
+      if (viewState.mode === "node") return renderNodeDetail(el);
+      if (viewState.mode === "search") return renderSearch(el);
+      if (viewState.mode === "add_node") return renderNodeForm(el, null);
+      if (viewState.mode === "edit_node") {
+        const n = store.nodes.find(x => x.id === viewState.nodeId);
+        return renderNodeForm(el, n);
+      }
+      if (viewState.mode === "rag_test") return renderRagTester(el);
+    }
+
+    /* 1. TRANG ĐẦU: 7 NGÀNH TOÁN HỌC */
+    function renderHome(el) {
+      const totalNodes = store.nodes.length;
+      const totalEdges = store.edges.length;
+      let html = `
+        <div class="breadcrumb">KhoaiLM Knowledge Graph &rsaquo; Danh mục 7 ngành toán học</div>
+        <h1 class="page-title">Các Ngành Toán Học Cốt Lõi</h1>
+        <hr class="green-rule" />
+        <p style="color:#555; margin-top:0;">
+          Tổng cộng <b>${totalNodes}</b> phát biểu (tiên đề, định nghĩa, định lý, hệ quả) và <b>${totalEdges}</b> liên kết suy diễn.
+          Chọn một ngành bên dưới để duyệt các nhánh kiến thức hoặc kiểm tra cầu nối liên ngành.
+        </p>
+        <div class="grid-3" style="grid-template-columns: repeat(2, 1fr); gap: 16px;">
+      `;
+
+      store.domains.forEach(d => {
+        const topicLinks = d.topics.map(t =>
+          `<a class="mw-link" style="font-size:12px; margin-right:10px;" onclick="openDomain('${d.file}', '${t.replace(/'/g, "\\'")}')">${t}</a>`
+        ).join("");
+
+        html += `
+          <div class="domain-card">
+            <a class="mw-link" style="font-size:16px; font-weight:600;" onclick="openDomain('${d.file}')">${d.domain_name}</a>
+            <span class="badge-kind">${d.node_count} nodes</span>
+            <div class="domain-desc">${d.description}</div>
+            <div>${topicLinks || '<span style="font-size:12px;color:#999;">Chưa có chuyên đề</span>'}</div>
+          </div>
+        `;
+      });
+
+      html += `</div>`;
+      el.innerHTML = html;
+    }
+
+    /* 2. TRANG NGÀNH / CHUYÊN ĐỀ (LƯỚI 3 CỘT GIỐNG MATHWORLD) */
+    function renderDomain(el) {
+      const domain = store.domains.find(d => d.file === viewState.file);
+      if (!domain) return goHome();
+
+      let nodes = store.nodes.filter(n => n._file === domain.file);
+      if (viewState.topic) {
+        nodes = nodes.filter(n => n.topic === viewState.topic);
+      }
+
+      const topicPills = domain.topics.map(t => {
+        const activeStyle = viewState.topic === t ? "font-weight:700; text-decoration:underline;" : "";
+        return `<a class="mw-link" style="margin-right:14px; ${activeStyle}" onclick="openDomain('${domain.file}', '${t.replace(/'/g, "\\'")}')">${t}</a>`;
+      }).join("");
+
+      let html = `
+        <div class="breadcrumb">
+          <span onclick="goHome()">Trang chủ</span> &rsaquo;
+          <span onclick="openDomain('${domain.file}')">${domain.domain_name}</span>
+          ${viewState.topic ? ` &rsaquo; ${viewState.topic}` : ""}
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h1 class="page-title">${viewState.topic || domain.domain_name}</h1>
+          <button class="btn" onclick="openAddNodeForm('${domain.file}', '${(viewState.topic || '').replace(/'/g, "\\'")}')">+ Thêm Node vào ngành này</button>
+        </div>
+        <hr class="green-rule" />
+        <div style="margin-bottom:16px; font-size:13px;">
+          <b>Chuyên đề con:</b>
+          <a class="mw-link" style="margin:0 14px 0 6px; ${!viewState.topic ? 'font-weight:700;' : ''}" onclick="openDomain('${domain.file}')">Tất cả (${store.nodes.filter(n => n._file === domain.file).length})</a>
+          ${topicPills}
+        </div>
+        <div class="grid-3">
+      `;
+
+      nodes.forEach(n => {
+        html += `
+          <div>
+            <a class="mw-link" onclick="openNode('${n.id}')">${n.title}</a>
+            <span class="badge-kind">${KIND_LABELS[n.kind] || n.kind}</span>
+          </div>
+        `;
+      });
+
+      html += `</div>`;
+      el.innerHTML = html;
+    }
+
+    /* 3. TRANG CHI TIẾT NODE: THÔNG TIN NODE Ở TRÊN + CÁC NHÁNH TIẾP Ở DƯỚI */
+    function renderNodeDetail(el) {
+      const node = store.nodes.find(n => n.id === viewState.nodeId);
+      if (!node) return goHome();
+
+      const nodeMap = Object.fromEntries(store.nodes.map(n => [n.id, n]));
+      const outgoing = store.edges.filter(e => e.from === node.id);
+      const incoming = store.edges.filter(e => e.to === node.id);
+
+      let html = `
+        <div class="breadcrumb">
+          <span onclick="goHome()">Trang chủ</span> &rsaquo;
+          <span onclick="openDomain('${node._file}')">${node._domain_name}</span> &rsaquo;
+          <span onclick="openDomain('${node._file}', '${node.topic.replace(/'/g, "\\'")}')">${node.topic}</span> &rsaquo;
+          ${node.id}
+        </div>
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <h1 class="page-title">${node.title}</h1>
+          <div style="display:flex; gap:8px;">
+            <button class="btn-outline" onclick="editCurrentNode('${node.id}')">Sửa Node</button>
+            <button class="btn-danger" onclick="deleteCurrentNode('${node.id}')">Xóa</button>
+          </div>
+        </div>
+        <hr class="green-rule" />
+
+        <!-- THÔNG TIN CHI TIẾT CỦA NODE Ở TRÊN -->
+        <div class="node-card">
+          <div class="node-meta">
+            <b>Mã ID:</b> <code>${node.id}</code> &nbsp;|&nbsp;
+            <b>Phân loại:</b> ${KIND_LABELS[node.kind] || node.kind} &nbsp;|&nbsp;
+            <b>Chuyên đề:</b> ${node.topic}
+          </div>
+          <div class="node-formula">${node.content || "(Chưa có nội dung)"}</div>
+          <div style="font-size:12px; color:#666;"><b>Từ khóa BM25:</b> ${node.keywords || "—"}</div>
+        </div>
+
+        <!-- CÁC NHÁNH RẼ TIẾP THEO (SUY RA TỪ NODE NÀY) -->
+        <div class="section-heading">Các nhánh kiến thức tiếp theo (Suy ra từ định lý này — ${outgoing.length})</div>
+      `;
+
+      if (outgoing.length === 0) {
+        html += `<p style="color:#777; font-size:13px;">Chưa có nhánh tiếp theo (đây đang là node lá / công thức cuối).</p>`;
+      } else {
+        html += `<ul class="edge-list">`;
+        outgoing.forEach(e => {
+          const target = nodeMap[e.to];
+          const isCrossDomain = target && target._file !== node._file;
+          html += `
+            <li class="edge-item">
+              <div>
+                <a class="mw-link" style="font-weight:600;" onclick="openNode('${e.to}')">${target ? target.title : e.to}</a>
+                <span class="badge-kind">${REL_LABELS[e.rel] || e.rel}</span>
+                ${isCrossDomain ? `<span class="badge-bridge">Cầu nối sang ${target._domain_id}</span>` : ""}
+                <div class="edge-rule">Biến đổi: ${e.rule || "Suy diễn trực tiếp"}</div>
+              </div>
+              <button class="btn-danger" onclick="removeEdge('${e.from}', '${e.to}', '${(e.rule || '').replace(/'/g, "\\'")}')">Gỡ</button>
+            </li>
+          `;
+        });
+        html += `</ul>`;
+      }
+
+      /* FORM NỐI THÊM NHÁNH TIẾP (HỖ TRỢ NỐI CẢ CÁC NGÀNH KHÁC) */
+      const otherOptions = store.nodes
+        .filter(n => n.id !== node.id)
+        .map(n => `<option value="${n.id}">[${n._domain_id}] ${n.id} — ${n.title}</option>`)
+        .join("");
+
+      html += `
+        <div class="form-box">
+          <div style="font-weight:600; margin-bottom:8px; color:#333;">+ Nối thêm nhánh tiếp theo (Nội ngành hoặc Bắc cầu sang ngành khác)</div>
+          <div class="form-grid">
+            <div>
+              <label>Chọn Node đích (To)</label>
+              <select id="edgeTarget">${otherOptions}</select>
+            </div>
+            <div>
+              <label>Kiểu quan hệ</label>
+              <select id="edgeRel">
+                <option value="derives">derives (Suy ra / Chứng minh)</option>
+                <option value="specializes">specializes (Công thức tính nhanh)</option>
+                <option value="equivalent">equivalent (Biến đổi tương đương)</option>
+              </select>
+            </div>
+          </div>
+          <label>Phép biến đổi / Lập luận bắc cầu</label>
+          <input id="edgeRuleInput" placeholder="Ví dụ: Đưa bài toán hình học về khảo sát hàm số f(x)..." />
+          <button class="btn" style="margin-top:8px;" onclick="createEdgeFrom('${node.id}')">Tạo liên kết</button>
+        </div>
+
+        <!-- CÁC NODE DẪN TỚI NODE NÀY (NGUỒN GỐC) -->
+        <div class="section-heading">Được chứng minh / suy ra từ (${incoming.length})</div>
+      `;
+
+      if (incoming.length === 0) {
+        html += `<p style="color:#777; font-size:13px;">Đây là kiến thức nền tảng gốc (không có mũi tên đi vào).</p>`;
+      } else {
+        html += `<div class="grid-3">`;
+        incoming.forEach(e => {
+          const src = nodeMap[e.from];
+          const isCross = src && src._file !== node._file;
+          html += `
+            <div>
+              <a class="mw-link" onclick="openNode('${e.from}')">${src ? src.title : e.from}</a>
+              ${isCross ? `<span class="badge-bridge">Từ ${src._domain_id}</span>` : ""}
+            </div>
+          `;
+        });
+        html += `</div>`;
+      }
+
+      el.innerHTML = html;
+    }
+
+    /* 4. TÌM KIẾM NHANH */
+    function renderSearch(el) {
+      const q = viewState.query.toLowerCase();
+      const matched = store.nodes.filter(n =>
+        n.id.toLowerCase().includes(q) ||
+        n.title.toLowerCase().includes(q) ||
+        n.content.toLowerCase().includes(q) ||
+        (n.keywords || "").toLowerCase().includes(q)
+      );
+
+      let html = `
+        <div class="breadcrumb"><span onclick="goHome()">Trang chủ</span> &rsaquo; Kết quả tìm kiếm</div>
+        <h1 class="page-title">Tìm kiếm: "${viewState.query}" (${matched.length})</h1>
+        <hr class="green-rule" />
+        <div class="grid-3">
+      `;
+      matched.forEach(n => {
+        html += `
+          <div>
+            <a class="mw-link" onclick="openNode('${n.id}')">${n.title}</a>
+            <span class="badge-kind">${n._domain_id}</span>
+          </div>
+        `;
+      });
+      html += `</div>`;
+      el.innerHTML = html;
+    }
+
+    /* 5. FORM THÊM / SỬA NODE */
+    function openAddNodeForm(defaultFile = null, defaultTopic = "") {
+      viewState = { mode: "add_node", file: defaultFile || store.domains[0]?.file, topic: defaultTopic, nodeId: null, query: "" };
+      renderMain();
+    }
+
+    function editCurrentNode(nodeId) {
+      viewState.mode = "edit_node";
+      viewState.nodeId = nodeId;
+      renderMain();
+    }
+
+    function renderNodeForm(el, node) {
+      const isEdit = Boolean(node);
+      const domainOpts = store.domains.map(d =>
+        `<option value="${d.file}" ${(node ? node._file : viewState.file) === d.file ? "selected" : ""}>${d.domain_name}</option>`
+      ).join("");
+
+      const kindOpts = Object.entries(KIND_LABELS).map(([k, v]) =>
+        `<option value="${k}" ${(node?.kind || "theorem") === k ? "selected" : ""}>${v}</option>`
+      ).join("");
+
+      el.innerHTML = `
+        <div class="breadcrumb"><span onclick="goHome()">Trang chủ</span> &rsaquo; ${isEdit ? "Chỉnh sửa Node" : "Thêm Node mới"}</div>
+        <h1 class="page-title">${isEdit ? `Sửa: ${node.title}` : "Thêm Kiến Thức Toán Học Mới"}</h1>
+        <hr class="green-rule" />
+        <div class="form-box">
+          <div class="form-grid">
+            <div>
+              <label>Thuộc Ngành toán học</label>
+              <select id="fFile" ${isEdit ? "disabled" : ""}>${domainOpts}</select>
+            </div>
+            <div>
+              <label>Mã ID duy nhất (Ví dụ: ALG_PT_01, GEO3D_05)</label>
+              <input id="fId" value="${node ? node.id : ""}" placeholder="DOMAIN_CHUONG_SO" />
+            </div>
+          </div>
+          <div class="form-grid">
+            <div>
+              <label>Phân loại toán học</label>
+              <select id="fKind">${kindOpts}</select>
+            </div>
+            <div>
+              <label>Chuyên đề con (Topic)</label>
+              <input id="fTopic" value="${node ? node.topic : (viewState.topic || "")}" placeholder="Ví dụ: Bất đẳng thức" />
+            </div>
+          </div>
+          <label>Tên định lý / định nghĩa / công thức</label>
+          <input id="fTitle" value="${node ? node.title : ""}" />
+          <label style="margin-top:8px;">Nội dung phát biểu & Biểu thức chuẩn</label>
+          <textarea id="fContent">${node ? node.content : ""}</textarea>
+          <label style="margin-top:8px;">Từ khóa không dấu cho bộ tìm kiếm BM25</label>
+          <input id="fKeywords" value="${node ? node.keywords : ""}" placeholder="bat dang thuc cauchy trung binh cong..." />
+          <div style="margin-top:14px; display:flex; gap:8px;">
+            <button class="btn" onclick="submitNodeForm('${isEdit ? node.id : ""}')">Lưu Node</button>
+            <button class="btn-outline" onclick="${isEdit ? `openNode('${node.id}')` : "goHome()"}">Hủy</button>
+          </div>
+        </div>
+      `;
+    }
+
+    async function submitNodeForm(oldId) {
+      const payload = {
+        old_id: oldId || null,
+        file: document.getElementById("fFile").value,
+        id: document.getElementById("fId").value.trim(),
+        kind: document.getElementById("fKind").value,
+        topic: document.getElementById("fTopic").value.trim() || "Chuyên đề chung",
+        title: document.getElementById("fTitle").value.trim(),
+        content: document.getElementById("fContent").value.trim(),
+        keywords: document.getElementById("fKeywords").value.trim()
+      };
+      if (!payload.id || !payload.title) return alert("Cần nhập đủ Mã ID và Tên node!");
+      const res = await fetch("/api/save-node", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload)
+      });
+      const out = await res.json();
+      if (out.ok) {
+        await loadAll();
+        openNode(out.id);
+      }
+    }
+
+    async function deleteCurrentNode(nodeId) {
+      if (!confirm(`Xóa node ${nodeId} và toàn bộ liên kết của nó?`)) return;
+      await fetch("/api/delete-node", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: nodeId })
+      });
+      await loadAll();
+      goHome();
+    }
+
+    async function createEdgeFrom(srcId) {
+      const dstId = document.getElementById("edgeTarget").value;
+      const rel = document.getElementById("edgeRel").value;
+      const rule = document.getElementById("edgeRuleInput").value.trim();
+      const res = await fetch("/api/add-edge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ from: srcId, to: dstId, rel, rule })
+      });
+      const out = await res.json();
+      if (out.error) return alert(out.error);
+      await loadAll();
+      openNode(srcId);
+    }
+
+    async function removeEdge(fromId, toId, rule) {
+      await fetch("/api/delete-edge", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ from: fromId, to: toId, rule })
+      });
+      await loadAll();
+      openNode(fromId);
+    }
+
+    /* 6. TEST PATH RAG XUYÊN NGÀNH */
+    function openRagTester() {
+      viewState = { mode: "rag_test", file: null, topic: null, nodeId: null, query: "" };
+      renderMain();
+    }
+
+    function renderRagTester(el) {
+      el.innerHTML = `
+        <div class="breadcrumb"><span onclick="goHome()">Trang chủ</span> &rsaquo; Kiểm thử tìm đường Graph RAG</div>
+        <h1 class="page-title">Test Path RAG Xuyên Ngành (BM25 + BFS)</h1>
+        <hr class="green-rule" />
+        <p style="color:#555; margin-top:0;">
+          Nhập một bài toán thực tế để kiểm tra cách bộ tìm đường tự động bắc cầu qua các ngành toán học và xuất chuỗi <code>&lt;|context|&gt;</code> cho mô hình ~500M.
+        </p>
+        <div class="form-box">
+          <label>Đề bài kiểm thử</label>
+          <textarea id="ragPromptInput">Cho hình chóp tam giác đều có cạnh đáy a và cạnh bên b thay đổi. Tìm giá trị lớn nhất của thể tích khối chóp?</textarea>
+          <button class="btn" style="margin-top:8px;" onclick="executeRagTest()">Chạy truy vết đường đi</button>
+          <div id="ragResultArea"></div>
+        </div>
+      `;
+    }
+
+    async function executeRagTest() {
+      const promptText = document.getElementById("ragPromptInput").value.trim();
+      if (!promptText) return;
+      const res = await fetch("/api/test-path", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ prompt: promptText })
+      });
+      const data = await res.json();
+      const stepsHtml = (data.path || []).map((step, i) => `
+        <div style="margin-bottom:6px;">
+          <b>Bước ${i + 1}:</b> <a class="mw-link" onclick="openNode('${step.id}')">${step.title}</a>
+          <span class="badge-kind">${step.domain}</span>
+          ${step.edge_after ? `<div class="edge-rule" style="margin-left:16px;">&darr; ${step.edge_after}</div>` : ""}
+        </div>
+      `).join("");
+
+      document.getElementById("ragResultArea").innerHTML = `
+        <div class="rag-box">
+          <div style="margin-bottom:10px;"><b>Điểm neo BM25:</b> <code>${data.src_id}</code> (${data.src_score}) &rarr; <code>${data.dst_id}</code> (${data.dst_score})</div>
+          ${stepsHtml}
+          <hr style="border:none; border-top:1px solid #cbd5e1; margin:10px 0;" />
+          <b>Chuỗi bơm vào &lt;|context|&gt; cho model:</b><br/>
+          <code>${data.context}</code>
+        </div>
+      `;
+    }
+
+    loadAll();
+  </script>
+</body>
+</html>
